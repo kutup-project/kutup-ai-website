@@ -1,0 +1,303 @@
+---
+import Base from '../layouts/Base.astro'
+import Button from '../components/Button.astro'
+import CodeBlock from '../components/CodeBlock.astro'
+import Section from '../components/Section.astro'
+import Tag from '../components/Tag.astro'
+import { LINKS } from '../consts'
+
+const components = [
+  {
+    name: 'kutup-home-ai-gateway',
+    role: 'Control Plane & Unified Proxy',
+    stack: ['Rust', 'React', 'SQLite'],
+    href: LINKS.gateway,
+    summary:
+      'One OpenAI- and Anthropic-compatible gateway in front of all local inference servers, GPU sidecars, and tool services.',
+    bullets: [
+      'Virtual kag- API keys with explicit opt-in ACLs for crawl/* and sandbox/*',
+      'Fair per-upstream session slots & queues so agents never evict each other’s KV cache',
+      'On-demand GPU wake/sleep orchestration for OCR, STT, TTS, and Image sidecars',
+      'Live admin dashboard: active slots, tok/s, TTFT, rolling limits, and request logs',
+    ],
+  },
+  {
+    name: 'kutup-home-ai-chat',
+    role: 'Self-Hosted Multimodal Workspace',
+    stack: ['Rust', 'React', 'SQLite'],
+    href: LINKS.chat,
+    summary:
+      'Fast, private web chat client wired directly into your gateway — built for long-context reasoning models and everyday multimodal work.',
+    bullets: [
+      'Model-agnostic routing via radiance/default with Low / Med / High / XHigh reasoning pills',
+      'Native voice (STT/TTS), document OCR, vision uploads, image generation, and artifacts',
+      'Automatic & manual context compaction with live token breakdown and per-user quotas',
+      'OIDC sign-in (kutup-home-account) or standalone passphrase mode',
+    ],
+  },
+  {
+    name: 'kutup-sandbox',
+    role: 'Isolated gVisor Code & Office Runner',
+    stack: ['gVisor runsc', 'Docker', 'Python'],
+    href: LINKS.sandbox,
+    summary:
+      'Stateless HTTP runner inside a dedicated VM that executes untrusted LLM Python, Bash, and LibreOffice conversions with zero LAN/internet access.',
+    bullets: [
+      'Every run uses --runtime=runsc, --network=none, read-only rootfs, and cgroup limits',
+      'Pre-installed typst, pandoc, matplotlib, pandas, openpyxl, python-docx, and ffmpeg',
+      'Generated charts, PDFs, and Office files return automatically as chat artifacts',
+      'Proxied through /sandbox/* on the gateway with live concurrency slots and audit logs',
+    ],
+  },
+  {
+    name: 'kutup-home-crawl',
+    role: 'Firecrawl v2 Web & PDF Reader',
+    stack: ['Rust', 'SQLite', 'Chromium'],
+    href: LINKS.crawl,
+    summary:
+      'Turns web pages and PDFs into clean Markdown for LLM agents behind a Firecrawl v2 API, with SearXNG search and strict SSRF protection.',
+    bullets: [
+      'Drop-in /v2/scrape, /v2/search, /v2/map, /v2/crawl, and /v2/pdf/pages endpoints',
+      'Headless Chromium launches on demand for JS-heavy pages and sleeps when idle (~40 MB RAM)',
+      'Strict DNS & redirect address checks block private/loopback networks',
+      'Proxied through /crawl/v2/* on the gateway — works with firecrawl-mcp using one kag- key',
+    ],
+  },
+]
+
+const installGateway = `# Install kutup-ai-gateway (Linux systemd, static musl binary)
+curl -fsSL https://raw.githubusercontent.com/kutup-project/kutup-home-ai-gateway/main/install.sh | sudo sh
+
+# Install kutup-ai-chat
+curl -fsSL https://raw.githubusercontent.com/kutup-project/kutup-home-ai-chat/main/install.sh | sudo sh
+
+# Install kutup-crawl (Firecrawl v2 + SearXNG + Chromium)
+curl -fsSL https://raw.githubusercontent.com/kutup-project/kutup-home-crawl/main/install.sh | sudo sh`
+
+const unifiedApi = `# One kag-... virtual key for LLMs, speech, vision, web crawl, and sandbox:
+curl https://llm.example.com/v1/chat/completions \\
+  -H "Authorization: Bearer $KUTUP_KEY" \\
+  -d '{"model":"radiance/default","reasoning_effort":"medium","messages":[{"role":"user","content":"Hello"}]}'
+
+# Firecrawl-compatible web scrape via the same gateway & key (opt-in crawl/*)
+curl https://llm.example.com/crawl/v2/scrape \\
+  -H "Authorization: Bearer $KUTUP_KEY" \\
+  -d '{"url":"https://inference.kutup.dev"}'
+
+# Isolated gVisor Python run via the same gateway & key (opt-in sandbox/*)
+curl https://llm.example.com/sandbox/run \\
+  -H "Authorization: Bearer $KUTUP_KEY" \\
+  -d '{"language":"python","code":"print(6 * 7)"}'`
+---
+
+<Base>
+  <!-- Hero -->
+  <section class="bg-glacier border-b border-border">
+    <div class="mx-auto max-w-6xl px-6 py-20 sm:py-28">
+      <div class="flex flex-wrap items-center gap-2">
+        <Tag>Open Source · AGPL-3.0</Tag>
+        <Tag>Rust + SQLite</Tag>
+        <Tag>Zero Telemetry</Tag>
+      </div>
+
+      <h1 class="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-fg sm:text-5xl">
+        Self-hosted AI platform, <span class="text-ice">built as one stack.</span>
+      </h1>
+
+      <p class="mt-5 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
+        Four small, standalone services that work together behind a single virtual-key gateway:
+        fair GPU session slots, multimodal chat, a gVisor code sandbox, and Firecrawl-compatible
+        web tools — all running privately on your own hardware.
+      </p>
+
+      <div class="mt-8 flex flex-wrap gap-3">
+        <Button href="/#components" variant="primary">Explore the stack</Button>
+        <Button href={LINKS.inferenceSite} variant="secondary" external>
+          Inference Engine &amp; Benchmarks
+        </Button>
+        <Button href={LINKS.org} variant="ghost" external>GitHub Org</Button>
+      </div>
+
+      <dl class="mt-14 grid gap-4 border-t border-border/80 pt-8 sm:grid-cols-2 lg:grid-cols-4">
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wider text-muted">Single Control Plane</dt>
+          <dd class="mt-1 text-sm text-fg">One <code class="font-mono text-ice">kag-</code> key for LLMs, STT/TTS, Crawl &amp; Sandbox</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wider text-muted">Minimal Footprint</dt>
+          <dd class="mt-1 text-sm text-fg">Static Rust binaries + embedded SQLite — no Redis or Postgres</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wider text-muted">Safe by Default</dt>
+          <dd class="mt-1 text-sm text-fg">Explicit opt-in tool ACLs, gVisor offline sandbox &amp; SSRF guards</dd>
+        </div>
+        <div>
+          <dt class="text-xs font-medium uppercase tracking-wider text-muted">Model Agnostic</dt>
+          <dd class="mt-1 text-sm text-fg">Works with vLLM, llama.cpp, SGLang, or <a href={LINKS.inferenceSite} class="text-ice hover:text-pale">kutup-inference</a></dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- Components -->
+  <Section
+    id="components"
+    eyebrow="Components"
+    title="Four focused services, zero bloat"
+    subtitle="Each repository runs independently with a single binary and SQLite file, or plugs into kutup-home-ai-gateway for unified auth, slots, quotas, and observability."
+    align="left"
+  >
+    <div class="mt-10 grid gap-6 md:grid-cols-2">
+      {
+        components.map((c) => (
+          <article class="flex flex-col rounded-xl border border-border bg-surface p-6 transition-colors hover:border-ice/50">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p class="text-xs font-medium uppercase tracking-wider text-ice">{c.role}</p>
+                <h3 class="mt-1 font-mono text-lg font-semibold text-fg">{c.name}</h3>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                {c.stack.map((s) => <Tag>{s}</Tag>)}
+              </div>
+            </div>
+
+            <p class="mt-3 text-sm leading-relaxed text-muted">{c.summary}</p>
+
+            <ul class="mt-4 flex-1 space-y-2 border-t border-border/70 pt-4 text-sm text-fg/90">
+              {c.bullets.map((b) => (
+                <li class="flex gap-2.5">
+                  <span class="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-ice" />
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+
+            <div class="mt-6 flex items-center justify-between border-t border-border/70 pt-4">
+              <a
+                href={c.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-sm font-medium text-ice transition-colors hover:text-pale"
+              >
+                View on GitHub ↗
+              </a>
+              <span class="font-mono text-xs text-muted">AGPL-3.0</span>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </Section>
+
+  <!-- Architecture -->
+  <Section
+    id="architecture"
+    eyebrow="Architecture"
+    title="Everything flows through one gateway"
+    subtitle="Clients — whether your web chat, coding agents like omp, or Firecrawl MCP — talk to one HTTPS endpoint with scoped virtual keys. The gateway enforces rolling quotas, fair slots, GPU sleep/wake, and logs every call."
+    align="left"
+  >
+    <div class="mt-10 grid gap-6 lg:grid-cols-3">
+      <!-- Clients -->
+      <div class="rounded-xl border border-border bg-surface p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">1 · Clients</p>
+        <h3 class="mt-1 text-base font-semibold text-fg">One key, any client</h3>
+        <ul class="mt-4 space-y-2.5 text-sm text-muted">
+          <li class="rounded-lg border border-border/70 bg-surface-2 px-3 py-2">
+            <span class="font-medium text-fg">kutup-home-ai-chat</span>
+            <span class="block text-xs">Web UI, artifacts, voice &amp; vision</span>
+          </li>
+          <li class="rounded-lg border border-border/70 bg-surface-2 px-3 py-2">
+            <span class="font-medium text-fg">Coding Agents (omp, OpenCode, Aider)</span>
+            <span class="block text-xs">OpenAI / Anthropic APIs + X-Session-Id</span>
+          </li>
+          <li class="rounded-lg border border-border/70 bg-surface-2 px-3 py-2">
+            <span class="font-medium text-fg">MCP &amp; Scripts</span>
+            <span class="block text-xs">firecrawl-mcp → /crawl, curl → /sandbox</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Gateway -->
+      <div class="rounded-xl border border-ice/50 bg-surface p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-ice">2 · Control Plane</p>
+        <h3 class="mt-1 font-mono text-base font-semibold text-fg">kutup-home-ai-gateway</h3>
+        <ul class="mt-4 space-y-2 text-sm text-fg/90">
+          <li class="flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 font-mono text-xs">
+            <span class="text-ice">/v1/*</span>
+            <span class="text-muted">OpenAI &amp; Anthropic + reasoning</span>
+          </li>
+          <li class="flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 font-mono text-xs">
+            <span class="text-ice">/crawl/v2/*</span>
+            <span class="text-muted">Firecrawl proxy (opt-in)</span>
+          </li>
+          <li class="flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 font-mono text-xs">
+            <span class="text-ice">/sandbox/*</span>
+            <span class="text-muted">gVisor runner (opt-in)</span>
+          </li>
+          <li class="flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 font-mono text-xs">
+            <span class="text-ice">Dashboard</span>
+            <span class="text-muted">Live slots, queues, tok/s, quotas</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Backends -->
+      <div class="rounded-xl border border-border bg-surface p-5">
+        <p class="text-xs font-semibold uppercase tracking-wider text-muted">3 · Private Backends</p>
+        <h3 class="mt-1 text-base font-semibold text-fg">Isolated GPUs &amp; tool VMs</h3>
+        <ul class="mt-4 space-y-2.5 text-sm text-muted">
+          <li class="rounded-lg border border-border/70 bg-surface-2 px-3 py-2">
+            <span class="font-medium text-fg">Primary LLM</span>
+            <span class="block text-xs">vLLM / kutup-inference / kutup-strata</span>
+          </li>
+          <li class="rounded-lg border border-border/70 bg-surface-2 px-3 py-2">
+            <span class="font-medium text-fg">Auto-Sleeping GPU Sidecars</span>
+            <span class="block text-xs">PaddleOCR-VL, Qwen3-ASR, Chatterbox TTS, Qwen-Image</span>
+          </li>
+          <li class="rounded-lg border border-border/70 bg-surface-2 px-3 py-2">
+            <span class="font-medium text-fg">Tool Services (nftables-scoped)</span>
+            <span class="block text-xs">crawl01 (:3002) &amp; sandbox01 gVisor VM (:8099)</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- Inference Engine Bridge -->
+    <div class="mt-8 flex flex-col items-start justify-between gap-6 rounded-xl border border-border bg-surface p-6 sm:flex-row sm:items-center">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-wider text-ice">Inference Layer</p>
+        <h3 class="mt-1 text-lg font-semibold text-fg">
+          Looking for RDNA 4 kernels, MXFP4 recipes, and benchmarks?
+        </h3>
+        <p class="mt-1 max-w-2xl text-sm text-muted">
+          The GPU engine layer — <code class="font-mono text-fg">kutup-inference</code>,
+          <code class="font-mono text-fg">kutup-strata</code>, and verified Hugging Face quants for
+          AMD Radeon AI PRO R9700 — lives on its own dedicated site.
+        </p>
+      </div>
+      <div class="flex shrink-0 flex-wrap gap-2">
+        <Button href={LINKS.inferenceSite} variant="primary" external>
+          inference.kutup.dev
+        </Button>
+        <Button href={LINKS.huggingface} variant="secondary" external>
+          Hugging Face
+        </Button>
+      </div>
+    </div>
+  </Section>
+
+  <!-- Quick Start -->
+  <Section
+    id="quick-start"
+    eyebrow="Quick Start"
+    title="Install in minutes"
+    subtitle="Every service ships static Linux binaries (amd64 & arm64) and Docker images. Start with the gateway, then attach whichever pieces you need."
+    align="left"
+  >
+    <div class="mt-10 grid gap-6 lg:grid-cols-2">
+      <CodeBlock title="Install (systemd)" code={installGateway} />
+      <CodeBlock title="Unified API (one kag- key)" code={unifiedApi} />
+    </div>
+  </Section>
+</Base>

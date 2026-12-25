@@ -1,0 +1,11 @@
+# Cloudflare Workers / Pages static-assets config, same setup as inference.kutup.dev
+# and kutup.dev. The custom domain (ai.kutup.dev) is attached in the Cloudflare dashboard.
+name = "ai-kutup-website"
+compatibility_date = "2025-06-09"
+
+[build]
+command = "pnpm run build"
+
+[assets]
+directory = "./dist"
+not_found_handling = "404-page"

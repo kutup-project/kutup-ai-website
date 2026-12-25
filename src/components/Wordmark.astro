@@ -1,0 +1,16 @@
+---
+import KutupLogo from './KutupLogo.astro'
+
+interface Props {
+  size?: number
+}
+
+const { size = 30 } = Astro.props
+---
+
+<a href="/" class="inline-flex items-center gap-2.5 text-fg transition-opacity hover:opacity-90">
+  <KutupLogo size={size} />
+  <span class="font-semibold tracking-tight">
+    Kutup <span class="text-ice">AI</span>
+  </span>
+</a>
